@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatLatLng, parseCoordinates, tileAreaHa, tileImagery } from './imagery.js';
+import { formatLatLng, parseCoordinates, sentinelImagery, tileAreaHa, tileImagery } from './imagery.js';
 
 describe('parseCoordinates', () => {
   it('accepts "lat, lng", "lat lng" and negative values', () => {
@@ -32,6 +32,26 @@ describe('tileImagery', () => {
     expect(box.left + box.width / 2).toBeCloseTo(50);
     expect(box.top + box.height / 2).toBeCloseTo(50);
     expect((box.width / 100) * 800).toBeCloseTo((box.height / 100) * 600);
+  });
+});
+
+describe('sentinelImagery', () => {
+  it('renders a Sentinel-2 true-colour crop of the same frame as the basemap', () => {
+    const s2 = sentinelImagery({ kind: 's2', sceneId: 'S2C_MSIL2A_X', lat: 12, lng: 76, width: 768 });
+    const url = new URL(s2.url);
+    expect(url.hostname).toBe('planetarycomputer.microsoft.com');
+    expect(url.pathname).toMatch(/\/item\/bbox\/[-\d.,]+\/768x576\.jpg$/);
+    expect(url.searchParams.get('collection')).toBe('sentinel-2-l2a');
+    expect(url.searchParams.get('item')).toBe('S2C_MSIL2A_X');
+    expect(url.searchParams.getAll('assets')).toEqual(['B04', 'B03', 'B02']);
+    expect(s2.box).toEqual(tileImagery(12, 76).box);
+  });
+
+  it('renders Sentinel-1 VH backscatter in dB', () => {
+    const url = new URL(sentinelImagery({ kind: 's1', sceneId: 'S1D_X_rtc', lat: 12, lng: 76 }).url);
+    expect(url.searchParams.get('collection')).toBe('sentinel-1-rtc');
+    expect(url.searchParams.get('expression')).toBe('10*log10(vh)');
+    expect(url.searchParams.get('rescale')).toBe('-25,-5');
   });
 });
 

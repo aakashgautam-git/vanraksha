@@ -36,6 +36,10 @@ const PATHS = {
   reports: <><path d="M6 3h9l4 4v14H6V3Z" /><path d="M14 3v5h5M9 13h7M9 17h5" /></>,
   globe: <><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18" /></>,
   bolt: <path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z" />,
+  satellite: <><path d="m6.5 10.5 4-4 3 3-4 4-3-3Z" /><path d="m4 8 2.5-2.5 2 2L6 10 4 8ZM14 18l2.5-2.5-2-2L12 16l2 2Z" /><path d="M15.5 4.5a5 5 0 0 1 4 4M14.5 7a2.5 2.5 0 0 1 2.5 2.5" /></>,
+  compare: <><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M12 2v20M8 12H6M18 12h-2" /></>,
+  radar: <><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="5" /><path d="M12 12 18 6" /><circle cx="12" cy="12" r="1" /></>,
+  cloud: <path d="M7 18h10a4 4 0 0 0 .6-8A6 6 0 0 0 6.2 9.6 4.2 4.2 0 0 0 7 18Z" />,
 };
 
 export function Icon({ name, size = 18, className = '', title }) {
@@ -67,4 +71,6 @@ export const FACTOR_ICONS = {
   industry: 'factory',
   fire: 'flame',
   terrain: 'mountain',
+  satellite: 'satellite',
+  radar: 'radar',
 };

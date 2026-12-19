@@ -4,6 +4,10 @@ const relative = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });
 
 export const formatDateTime = (value) => (value ? dateTime.format(new Date(value)) : '—');
 
+const dateOnly = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+/** "23 Nov 2026" for an ISO date (YYYY-MM-DD), read as UTC so it never shifts a day. */
+export const formatDate = (value) => (value ? dateOnly.format(new Date(value)) : '—');
+
 export const formatShortDate = (value) => shortDate.format(new Date(value));
 
 const UNITS = [

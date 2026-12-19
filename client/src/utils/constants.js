@@ -70,3 +70,14 @@ export const SEVERITY_MAP = byValue(SEVERITIES);
 export const AREA_TYPE_MAP = byValue(AREA_TYPES);
 
 export const labelFor = (map, value) => map[value]?.label ?? value;
+
+/** Land-change classes from Sentinel-2 (same order as the server's CHANGE_CLASSES), with map colours. */
+export const CHANGE_CLASSES = [
+  { value: 'vegetation_loss', label: 'Canopy cleared or thinned', color: '#facc15' },
+  { value: 'bare_soil', label: 'Bare soil / excavation', color: '#f97316' },
+  { value: 'built_up', label: 'Built-up surfaces', color: '#a78bfa' },
+  { value: 'burned', label: 'Burn scar', color: '#ec4899' },
+  { value: 'water', label: 'New water', color: '#38bdf8' },
+  { value: 'regrowth', label: 'Regrowth', color: '#4ade80' },
+];
+export const RADAR_LOSS_COLOR = '#facc15';
