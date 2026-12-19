@@ -9,6 +9,8 @@ import { scoreSite } from './risk.service.js';
 import { firesEnabled, getFiresNear } from './sources/fires.js';
 import { getNearbyIndustry } from './sources/osm.js';
 import { getPlace } from './sources/place.js';
+import { getSentinel1 } from './sources/sentinel1.js';
+import { getSentinel2 } from './sources/sentinel2.js';
 import { getTerrain } from './sources/terrain.js';
 import { OPEN_STATUSES } from './workflow.service.js';
 
@@ -19,6 +21,8 @@ const DUPLICATE_RADIUS_M = 200;
 const EARTH_RADIUS_M = 6_378_100;
 /** Upper bound for any one external source, so a slow API can't stall a scan. */
 export const SOURCE_DEADLINE_MS = 15_000;
+/** Satellite imagery needs several crops per window, so it gets longer. */
+export const SATELLITE_DEADLINE_MS = 40_000;
 
 const withDeadline = (promise, ms) =>
   Promise.race([
@@ -36,10 +40,10 @@ export function tileBounds(lat, lng, sizeKm = TILE_KM) {
 }
 
 /** Runs one provider and records how it went, so one failing API never fails a scan. */
-async function runSource(loader, disabledReason) {
+async function runSource(loader, disabledReason, deadlineMs = SOURCE_DEADLINE_MS) {
   if (!env.externalSources) return { status: 'disabled', reason: 'External data sources are turned off' };
   try {
-    const data = await withDeadline(loader(), SOURCE_DEADLINE_MS);
+    const data = await withDeadline(loader(), deadlineMs);
     if (data === null) return { status: 'disabled', reason: disabledReason };
     return { status: 'ok', data };
   } catch (err) {
@@ -70,7 +74,7 @@ export async function runScan(watch, { trigger, user = null }) {
   const { lat, lng } = fromPoint(watch.location);
 
   // Internal and external lookups run in parallel; external ones can't throw.
-  const [area, incidents, place, terrain, industry, fires] = await Promise.all([
+  const [area, incidents, place, terrain, industry, fires, sentinel2, sentinel1] = await Promise.all([
     locateInWatchArea(lat, lng),
     incidentContext(lat, lng),
     runSource(() => getPlace(lat, lng)),
@@ -80,6 +84,8 @@ export async function runScan(watch, { trigger, user = null }) {
       () => (firesEnabled() ? getFiresNear(lat, lng) : Promise.resolve(null)),
       'Add a free NASA FIRMS key (FIRMS_MAP_KEY) to include live fires',
     ),
+    runSource(() => getSentinel2(lat, lng, { tileKm: TILE_KM }), undefined, SATELLITE_DEADLINE_MS),
+    runSource(() => getSentinel1(lat, lng, { tileKm: TILE_KM }), undefined, SATELLITE_DEADLINE_MS),
   ]);
 
   const protectedArea = area ? { name: area.name, protectionLevel: area.protectionLevel, type: area.type } : null;
@@ -90,6 +96,8 @@ export async function runScan(watch, { trigger, user = null }) {
     industry: ok(industry),
     fires: ok(fires),
     terrain: ok(terrain),
+    sentinel2: ok(sentinel2),
+    sentinel1: ok(sentinel1),
   });
 
   const scan = await Scan.create({
@@ -102,7 +110,7 @@ export async function runScan(watch, { trigger, user = null }) {
     headline: risk.headline,
     factors: risk.factors,
     context: { protectedArea, incidents },
-    sources: { place, terrain, industry, fires },
+    sources: { place, terrain, industry, fires, sentinel2, sentinel1 },
     durationMs: Date.now() - startedAt,
   });
 

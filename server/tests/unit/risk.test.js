@@ -64,6 +64,52 @@ describe('scoreSite', () => {
   });
 });
 
+describe('scoreSite: satellite evidence', () => {
+  const change = (overrides = {}) => ({
+    before: '2025-11-25',
+    after: '2026-12-10',
+    lossHa: 48.68,
+    dominant: 'bare_soil',
+    classes: { vegetation_loss: 17.76, bare_soil: 23.68, built_up: 0, burned: 7.24 },
+    unreliable: false,
+    ...overrides,
+  });
+
+  it('scores measured Sentinel-2 loss, a burn scar, fresh loss and radar loss', () => {
+    const result = scoreSite({
+      sentinel2: { change: change(), recent: { lossHa: 27.3, before: '2026-10-03', after: '2026-12-10', unreliable: false } },
+      sentinel1: { change: { lossHa: 6.56, significant: true }, references: [{ date: '2026-12-03' }] },
+    });
+    expect(result.factors.map((f) => [f.kind, f.points])).toEqual([
+      ['satellite', 35],
+      ['radar', 20],
+      ['satellite', 15],
+      ['fire', 10],
+    ]);
+    expect(result.headline).toBe('Sentinel-2: 48.68 ha of vegetation lost since Nov 2025, mostly bare soil');
+    expect(result.factors[2].label).toBe('Fresh loss: 27.3 ha cleared between 2026-10-03 and 2026-12-10');
+    expect(result.score).toBe(80);
+  });
+
+  it.each([
+    [0.1, 0],
+    [0.25, 12],
+    [1, 25],
+    [5, 35],
+  ])('%s ha of year-on-year loss adds %s points', (lossHa, points) => {
+    const result = scoreSite({ sentinel2: { change: change({ lossHa, classes: {} }), recent: null } });
+    expect(result.score).toBe(points);
+  });
+
+  it('ignores an unreliable image pair and insignificant radar speckle', () => {
+    const result = scoreSite({
+      sentinel2: { change: change({ unreliable: true }), recent: { lossHa: 3, unreliable: true } },
+      sentinel1: { change: { lossHa: 0.5, significant: false }, references: [] },
+    });
+    expect(result.score).toBe(0);
+  });
+});
+
 describe('tileBounds', () => {
   it('builds a 1.28 km square around the point', () => {
     const b = tileBounds(12, 76);
