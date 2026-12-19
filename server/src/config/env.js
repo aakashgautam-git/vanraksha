@@ -1,0 +1,44 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import dotenv from 'dotenv';
+
+dotenv.config({ quiet: true });
+
+const serverRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const nodeEnv = process.env.NODE_ENV || 'development';
+const isProduction = nodeEnv === 'production';
+
+function readSecret(name, devFallback) {
+  const value = process.env[name];
+  if (value) return value;
+  if (isProduction) {
+    throw new Error(`Environment variable ${name} is required in production`);
+  }
+  return devFallback;
+}
+
+export const env = Object.freeze({
+  nodeEnv,
+  isProduction,
+  isTest: nodeEnv === 'test',
+  port: Number(process.env.PORT) || 5050,
+  // "memory" starts an in-memory MongoDB (dev/demo only, needs devDependencies).
+  mongoUri: process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/vanraksha',
+  jwtSecret: readSecret('JWT_SECRET', 'dev-only-insecure-secret-change-me'),
+  jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
+  rangerInviteCode: readSecret('RANGER_INVITE_CODE', 'RANGER-2026'),
+  clientOrigins: (process.env.CLIENT_ORIGIN || 'http://localhost:5173')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean),
+  uploadDir: path.resolve(serverRoot, process.env.UPLOAD_DIR || 'uploads'),
+  maxUploadBytes: Number(process.env.MAX_UPLOAD_MB || 5) * 1024 * 1024,
+  seedOnStart: process.env.SEED_ON_START === 'true',
+  // Free public data used by scans (Open-Meteo, OpenStreetMap). Set to "false" to work offline.
+  externalSources: process.env.EXTERNAL_SOURCES !== 'false',
+  // Optional free key for NASA FIRMS active-fire data: https://firms.modaps.eosdis.nasa.gov/api/map_key/
+  firmsMapKey: process.env.FIRMS_MAP_KEY || '',
+  autopilotIntervalMin: Number(process.env.AUTOPILOT_INTERVAL_MIN ?? 10),
+  rescanHours: Number(process.env.RESCAN_HOURS || 24),
+  clientDist: path.resolve(serverRoot, '../client/dist'),
+});
