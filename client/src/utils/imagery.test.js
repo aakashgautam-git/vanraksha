@@ -52,6 +52,7 @@ describe('sentinelImagery', () => {
     expect(url.searchParams.get('collection')).toBe('sentinel-1-rtc');
     expect(url.searchParams.get('expression')).toBe('10*log10(vh)');
     expect(url.searchParams.get('rescale')).toBe('-25,-5');
+    expect(url.pathname).toMatch(/\.png$/); // transparent outside the radar pass
   });
 });
 

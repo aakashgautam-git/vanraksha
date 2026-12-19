@@ -67,7 +67,9 @@ export function sentinelImagery({ kind, sceneId, lat, lng, width = 768 }) {
   const height = Math.round(width / ASPECT);
   const { bbox, box } = contextFrame(lat, lng);
   const params = new URLSearchParams([...RENDER[kind], ['item', sceneId]]);
-  return { url: `${PC_DATA_API}/item/bbox/${bbox.join(',')}/${width}x${height}.jpg?${params}`, box };
+  // Radar passes are long strips; PNG keeps the area outside the pass transparent.
+  const format = kind === 's1' ? 'png' : 'jpg';
+  return { url: `${PC_DATA_API}/item/bbox/${bbox.join(',')}/${width}x${height}.${format}?${params}`, box };
 }
 
 export const tileAreaHa = () => Math.round(TILE_KM * TILE_KM * 100);

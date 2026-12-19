@@ -2225,3 +2225,9 @@ input[aria-invalid='true'] {
     grid-template-columns: 1fr;
   }
 }
+.radar-pair .tile-coords {
+  display: none;
+}
+.radar-pair .tile-image {
+  background: repeating-linear-gradient(45deg, #0d1510 0 10px, #111c15 10px 20px);
+}

@@ -4,8 +4,8 @@ import { sentinelImagery, tileAreaHa, tileImagery } from '../utils/imagery.js';
 
 const CREDITS = {
   esri: 'Imagery © Esri, Maxar, Earthstar Geographics',
-  s2: 'Contains modified Copernicus Sentinel-2 data · Microsoft Planetary Computer',
-  s1: 'Contains modified Copernicus Sentinel-1 data · Microsoft Planetary Computer',
+  s2: 'Contains modified Copernicus Sentinel-2 data',
+  s1: 'Contains modified Copernicus Sentinel-1 data',
 };
 
 const hexToRgb = (hex) => [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16));
