@@ -9,7 +9,7 @@ import * as watches from '../controllers/watch.controller.js';
 import { authorize, protect } from '../middleware/auth.js';
 import { uploadPhoto } from '../middleware/upload.js';
 import { validate } from '../middleware/validate.js';
-import { loginSchema, registerSchema } from '../validators/auth.schema.js';
+import { loginSchema, officerLoginSchema, registerSchema } from '../validators/auth.schema.js';
 import { idParams } from '../validators/common.js';
 import {
   addNoteSchema,
@@ -32,6 +32,16 @@ const authLimiter = rateLimit({
   message: { error: { message: 'Too many attempts, please try again in a few minutes', code: 'RATE_LIMITED' } },
 });
 
+// PINs are short, so officer sign-in gets a much tighter limit than passwords.
+const pinLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  skip: () => env.isTest,
+  message: { error: { message: 'Too many PIN attempts, please try again in 15 minutes', code: 'RATE_LIMITED' } },
+});
+
 // Scans call free public APIs, so cap how often one client can trigger them.
 const scanLimiter = rateLimit({
   windowMs: 10 * 60 * 1000,
@@ -45,6 +55,7 @@ const scanLimiter = rateLimit({
 const authRouter = Router()
   .post('/register', authLimiter, validate({ body: registerSchema }), auth.register)
   .post('/login', authLimiter, validate({ body: loginSchema }), auth.login)
+  .post('/officer', pinLimiter, validate({ body: officerLoginSchema }), auth.officerLogin)
   .get('/me', protect, auth.me);
 
 const incidentRouter = Router()

@@ -11,7 +11,7 @@ export default defineConfig({
     env: {
       NODE_ENV: 'test',
       JWT_SECRET: 'test-secret',
-      RANGER_INVITE_CODE: 'TEST-RANGER',
+      OFFICER_PIN: '975310',
       UPLOAD_DIR: path.join(os.tmpdir(), 'vanraksha-test-uploads'),
     },
   },

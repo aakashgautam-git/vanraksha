@@ -1,5 +1,5 @@
 /**
- * Demo data: two rangers, two citizens, seven watch areas and a set of
+ * Demo data: two officers (PIN sign-in), two citizens, seven watch areas and a set of
  * incidents at different stages. Incidents are created through the real
  * services, so their priority scores come from the same rules as live data,
  * then backdated so the dashboard has a history.
@@ -10,11 +10,12 @@ import { pathToFileURL } from 'node:url';
 import { connectDB, disconnectDB } from '../config/db.js';
 import { env } from '../config/env.js';
 import { Incident } from '../models/Incident.js';
-import { User } from '../models/User.js';
+import { hashPin, User } from '../models/User.js';
 import { Scan } from '../models/Scan.js';
 import { Watch } from '../models/Watch.js';
 import { WatchArea } from '../models/WatchArea.js';
 import { changeStatus, createIncident } from '../services/incident.service.js';
+import { ensureDutyOfficer } from '../services/officer.service.js';
 import { runScan } from '../services/scan.service.js';
 import { toPoint } from '../utils/geo.js';
 
@@ -22,8 +23,9 @@ const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
 
 export const DEMO_USERS = [
-  { key: 'meera', name: 'Meera Nair', email: 'ranger@vanraksha.in', password: 'Ranger@123', role: 'ranger' },
-  { key: 'arjun', name: 'Arjun Rao', email: 'arjun@vanraksha.in', password: 'Ranger@123', role: 'ranger' },
+  // Officers sign in with a PIN only; citizens with email + password.
+  { key: 'meera', name: 'Meera Nair', pin: '2468', role: 'ranger' },
+  { key: 'arjun', name: 'Arjun Rao', pin: '1357', role: 'ranger' },
   { key: 'priya', name: 'Priya Shetty', email: 'citizen@vanraksha.in', password: 'Citizen@123', role: 'citizen' },
   { key: 'ravi', name: 'Ravi Kumar', email: 'ravi@vanraksha.in', password: 'Citizen@123', role: 'citizen' },
 ];
@@ -117,8 +119,8 @@ export async function seedDatabase({ reset = true } = {}) {
   );
 
   const users = {};
-  for (const { key, ...fields } of DEMO_USERS) {
-    users[key] = await User.create(fields);
+  for (const { key, pin, ...fields } of DEMO_USERS) {
+    users[key] = await User.create(pin ? { ...fields, pinHash: hashPin(pin) } : fields);
   }
 
   await WatchArea.insertMany(
@@ -184,8 +186,9 @@ export async function seedDatabase({ reset = true } = {}) {
   console.log(
     `[seed] Created ${DEMO_USERS.length} users, ${AREAS.length} protected areas, ${INCIDENTS.length} incidents, ${WATCHES.length} watched areas`,
   );
-  console.log('[seed] Ranger login:  ranger@vanraksha.in / Ranger@123');
-  console.log('[seed] Citizen login: citizen@vanraksha.in / Citizen@123');
+  await ensureDutyOfficer();
+  console.log('[seed] Officer sign-in: PIN 2468 (Meera Nair) or 1357 (Arjun Rao)');
+  console.log('[seed] Citizen sign-in: citizen@vanraksha.in / Citizen@123');
 }
 
 // Run directly: `node src/seed/seed.js`

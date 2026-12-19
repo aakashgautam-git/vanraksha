@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { optionalText } from './common.js';
 
 const email = z.string().trim().toLowerCase().pipe(z.email('Enter a valid email address'));
 
@@ -20,10 +19,18 @@ export const registerSchema = z.object({
       .regex(/^\+?[\d\s-]{7,20}$/, 'Enter a valid phone number')
       .optional(),
   ),
-  inviteCode: optionalText(50),
 });
 
 export const loginSchema = z.object({
   email,
   password: z.string().min(1, 'Password is required'),
+});
+
+export const officerLoginSchema = z.object({
+  pin: z
+    .string({ error: 'Enter your officer PIN' })
+    .trim()
+    .min(4, 'PIN must be at least 4 characters')
+    .max(32, 'PIN is too long')
+    .regex(/^\S+$/, 'PIN cannot contain spaces'),
 });

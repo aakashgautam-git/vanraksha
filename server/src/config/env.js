@@ -23,6 +23,16 @@ function readSecret(name, devFallback) {
   return devFallback;
 }
 
+function readOfficerPin() {
+  const pin = (process.env.OFFICER_PIN || '').trim().replace(/^"|"$/g, '');
+  if (!pin) {
+    if (isProduction) throw new Error('Environment variable OFFICER_PIN is required in production');
+    return '';
+  }
+  if (!/^\S{4,32}$/.test(pin)) throw new Error('OFFICER_PIN must be 4 to 32 characters with no spaces');
+  return pin;
+}
+
 export const env = Object.freeze({
   nodeEnv,
   isProduction,
@@ -32,7 +42,10 @@ export const env = Object.freeze({
   mongoUri: process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/vanraksha',
   jwtSecret: readSecret('JWT_SECRET', 'dev-only-insecure-secret-change-me'),
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
-  rangerInviteCode: readSecret('RANGER_INVITE_CODE', 'RANGER-2026'),
+  // Officers sign in with a PIN only. OFFICER_PIN is the duty officer's PIN (4–32 characters);
+  // AUTH_SECRET keys the PIN hashes (falls back to JWT_SECRET).
+  officerPin: readOfficerPin(),
+  pinSecret: process.env.AUTH_SECRET || readSecret('JWT_SECRET', 'dev-only-insecure-secret-change-me'),
   clientOrigins: (process.env.CLIENT_ORIGIN || 'http://localhost:5173')
     .split(',')
     .map((origin) => origin.trim())
