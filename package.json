@@ -1,0 +1,22 @@
+{
+  "name": "vanraksha",
+  "version": "1.0.0",
+  "private": true,
+  "description": "VanRaksha: MERN app for citizens to report forest crimes and rangers to triage and respond",
+  "license": "MIT",
+  "author": "Aakash Gautam",
+  "scripts": {
+    "install:all": "npm install && npm install --prefix server && npm install --prefix client",
+    "dev": "concurrently -n api,web -c green,cyan \"npm run dev --prefix server\" \"npm run dev --prefix client\"",
+    "dev:demo": "concurrently -n api,web -c green,cyan \"cross-env MONGO_URI=memory SEED_ON_START=true npm run dev --prefix server\" \"npm run dev --prefix client\"",
+    "seed": "npm run seed --prefix server",
+    "test": "npm test --prefix server && npm test --prefix client",
+    "lint": "npm run lint --prefix server && npm run lint --prefix client",
+    "build": "npm run build --prefix client",
+    "start": "npm run build && cross-env NODE_ENV=production npm start --prefix server"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0",
+    "cross-env": "^10.1.0"
+  }
+}
