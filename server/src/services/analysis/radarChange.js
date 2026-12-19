@@ -14,10 +14,18 @@ export const RADAR_THRESHOLDS = {
   minNeighbours: 3, // radar speckle is single-pixel; real clearings are patches
 };
 
+/** Largest tile-wide darkening discounted as weather before testing for loss. */
+export const MAX_TILE_SHIFT_DB = 1;
+
 /** Radar loss smaller than this is treated as speckle, not a finding. */
 export const RADAR_MIN_HA = 1;
 
 const toDb = (v) => 10 * Math.log10(v);
+const median = (values) => {
+  if (!values.length) return 0;
+  const sorted = [...values].sort((a, b) => a - b);
+  return sorted[Math.floor(sorted.length / 2)];
+};
 const round = (n, digits = 2) => Math.round(n * 10 ** digits) / 10 ** digits;
 
 /** 3×3 mean in linear power over valid pixels, which damps speckle before comparing dates. */
@@ -66,11 +74,11 @@ export function analyzeRadarChange(latest, references, { tileKm, t = RADAR_THRES
     for (let i = 0; i < n; i++) ref[i] += smooth[i] / references.length;
   }
 
-  const raw = new Uint8Array(n);
+  const drop = new Float32Array(n).fill(Number.NaN); // reference − latest, in dB, canopy pixels only
   let validCount = 0;
-  let canopy = 0;
   let sumRef = 0;
   let sumNow = 0;
+  const canopyDrops = [];
   for (let i = 0; i < n; i++) {
     if (!valid[i] || ref[i] <= 0 || now[i] <= 0) continue;
     validCount++;
@@ -79,10 +87,16 @@ export function analyzeRadarChange(latest, references, { tileKm, t = RADAR_THRES
     sumRef += refDb;
     sumNow += nowDb;
     if (refDb >= t.canopyVhDb) {
-      canopy++;
-      if (refDb - nowDb >= t.dropDb) raw[i] = 1;
+      drop[i] = refDb - nowDb;
+      canopyDrops.push(drop[i]);
     }
   }
+  // Wet or dry weather darkens the whole tile a little (median 0.4–0.8 dB over intact
+  // forest in testing). Discount that, capped at 1 dB so broad real loss stays visible.
+  const tileShiftDb = Math.min(MAX_TILE_SHIFT_DB, Math.max(0, median(canopyDrops)));
+  const raw = new Uint8Array(n);
+  for (let i = 0; i < n; i++) if (drop[i] - tileShiftDb >= t.dropDb) raw[i] = 1;
+  const canopy = canopyDrops.length;
 
   // Keep only changed pixels inside patches.
   const labels = new Uint8Array(n);
@@ -110,6 +124,7 @@ export function analyzeRadarChange(latest, references, { tileKm, t = RADAR_THRES
     canopyShare: validCount ? round(canopy / validCount) : 0,
     meanVhDbReference: validCount ? round(sumRef / validCount, 1) : null,
     meanVhDbLatest: validCount ? round(sumNow / validCount, 1) : null,
+    tileShiftDb: round(tileShiftDb, 1),
     pixelHa: round(pixelHa, 4),
     lossHa: round(lossHa),
     // Tiny totals are speckle; report them but don't call them a finding.

@@ -28,8 +28,13 @@ export const THRESHOLDS = {
   regrowthGain: 0.2,
 };
 
-/** A tile-wide NDVI shift beyond this means season or haze changed, not the land. */
+/**
+ * If forest that was NOT classed as lost still shifted by more than this (median NDVI),
+ * the whole scene changed (season, haze, smoke), so pixel-level loss can't be trusted.
+ */
 export const SCENE_SHIFT_LIMIT = 0.1;
+/** Loss over almost all of a forested tile is also more likely a bad image pair than clearing. */
+const WHOLESALE_LOSS_SHARE = 0.9;
 
 const nd = (a, b) => (a + b === 0 ? 0 : (a - b) / (a + b));
 
@@ -121,13 +126,14 @@ export function analyzeLandChange(before, after, { tileKm, minNeighbours = 0, t 
     const p1 = pixelAt(after, i);
     const ndvi0 = nd(p0.b08, p0.b04);
     const ndvi1 = nd(p1.b08, p1.b04);
-    if (ndvi0 >= t.vegetatedNdvi) {
-      forestBefore++;
-      forestShift.push(ndvi1 - ndvi0);
-    }
-    if (ndvi1 >= t.vegetatedNdvi) forestAfter++;
     const cls = classifyPixel(p0, p1, t);
     if (cls) labels[i] = CHANGE_CLASSES.indexOf(cls) + 1;
+    if (ndvi0 >= t.vegetatedNdvi) {
+      forestBefore++;
+      // Shift of the forest that stayed: ≈0 when only some patches were cleared.
+      if (!LOSS_CLASSES.includes(cls)) forestShift.push(ndvi1 - ndvi0);
+    }
+    if (ndvi1 >= t.vegetatedNdvi) forestAfter++;
   }
   labels = removeSpeckle(labels, width, height, minNeighbours);
 
@@ -135,6 +141,8 @@ export function analyzeLandChange(before, after, { tileKm, minNeighbours = 0, t 
   for (let i = 0; i < n; i++) if (labels[i]) classes[CHANGE_CLASSES[labels[i] - 1]]++;
   const classHa = Object.fromEntries(CHANGE_CLASSES.map((c) => [c, round(classes[c] * pixelHa)]));
   const ndviShift = round(median(forestShift), 3);
+  const lossPixels = LOSS_CLASSES.reduce((sum, c) => sum + classes[c], 0);
+  const wholesale = forestBefore > 0.2 * valid && lossPixels > WHOLESALE_LOSS_SHARE * forestBefore;
 
   return {
     validShare: round(valid / n),
@@ -142,10 +150,10 @@ export function analyzeLandChange(before, after, { tileKm, minNeighbours = 0, t 
     forestShareAfter: valid ? round(forestAfter / valid) : 0,
     ndviShift,
     // Whole tile browner/greener (season, haze, smoke): pixel loss can't be trusted.
-    unreliable: Math.abs(ndviShift) > SCENE_SHIFT_LIMIT,
+    unreliable: Math.abs(ndviShift) > SCENE_SHIFT_LIMIT || wholesale,
     pixelHa: round(pixelHa, 4),
     classes: classHa,
-    lossHa: round(LOSS_CLASSES.reduce((sum, c) => sum + classes[c], 0) * pixelHa),
+    lossHa: round(lossPixels * pixelHa),
     width,
     height,
     labels,

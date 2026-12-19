@@ -15,6 +15,7 @@ const GRASS = { b02: 0.05, b03: 0.08, b04: 0.09, b08: 0.2, b11: 0.22, b12: 0.15 
 const SOIL = { b02: 0.1, b03: 0.14, b04: 0.2, b08: 0.25, b11: 0.32, b12: 0.28 }; // NDVI ≈ 0.11, reddish
 const CONCRETE = { b02: 0.2, b03: 0.21, b04: 0.22, b08: 0.24, b11: 0.28, b12: 0.25 }; // flat, bright
 const CHAR = { b02: 0.03, b03: 0.04, b04: 0.05, b08: 0.09, b11: 0.14, b12: 0.13 }; // dark, low NBR
+const HAZY_FOREST = { b02: 0.05, b03: 0.07, b04: 0.08, b08: 0.32, b11: 0.17, b12: 0.09 }; // NDVI 0.6
 const WATER = { b02: 0.06, b03: 0.08, b04: 0.05, b08: 0.03, b11: 0.01, b12: 0.01 };
 
 describe('classifyPixel (Sentinel-2 spectral rules)', () => {
@@ -76,9 +77,23 @@ describe('analyzeLandChange', () => {
     expect(r.lossHa).toBe(50); // only the visible half: 200 px × 0.25 ha
   });
 
-  it('flags a tile-wide shift (season or haze) as unreliable', () => {
-    const r = analyzeLandChange(before, stack(20, () => GRASS), opts);
+  it('flags haze: the forest that was not lost still shifted', () => {
+    const after = stack(20, (x, y) => (x < 4 && y < 4 ? SOIL : HAZY_FOREST));
+    const r = analyzeLandChange(before, after, opts);
+    expect(r.ndviShift).toBeLessThan(-0.1);
     expect(r.unreliable).toBe(true);
+  });
+
+  it('flags loss over almost the whole forested tile as unreliable', () => {
+    expect(analyzeLandChange(before, stack(20, () => GRASS), opts).unreliable).toBe(true);
+  });
+
+  it('trusts a large real clearing when the remaining forest is stable', () => {
+    const after = stack(20, (x) => (x < 12 ? SOIL : FOREST)); // 60% cleared, like an open-cast mine
+    const r = analyzeLandChange(before, after, opts);
+    expect(r.ndviShift).toBe(0);
+    expect(r.unreliable).toBe(false);
+    expect(r.lossHa).toBe(60);
   });
 
   it('can drop isolated pixels as speckle', () => {
@@ -116,6 +131,20 @@ describe('analyzeRadarChange (Sentinel-1 VH)', () => {
     const r = analyzeRadarChange(radar(() => -13.5), [canopy], { tileKm: 1 });
     expect(r.lossHa).toBe(0);
     expect(r.significant).toBe(false);
+  });
+
+  it('discounts a tile-wide darkening (wet ground) before calling loss', () => {
+    const latest = radar((x, y) => (x < 4 && y < 4 ? -21 : -13.8)); // all 0.8 dB darker, one patch 8 dB
+    const r = analyzeRadarChange(latest, [canopy], { tileKm: 1 });
+    expect(r.tileShiftDb).toBe(0.8);
+    expect(r.lossHa).toBeGreaterThan(0);
+    expect(r.lossHa).toBeLessThanOrEqual(4); // only the 16-pixel patch, not the whole tile
+  });
+
+  it('caps the weather discount at 1 dB, so broad loss is still found', () => {
+    const r = analyzeRadarChange(radar(() => -17.5), [canopy], { tileKm: 1 }); // 4.5 dB everywhere
+    expect(r.tileShiftDb).toBe(1);
+    expect(r.lossHa).toBeGreaterThan(20);
   });
 
   it('ignores drops on ground that was never canopy', () => {
