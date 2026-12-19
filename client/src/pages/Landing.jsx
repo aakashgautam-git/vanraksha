@@ -6,7 +6,7 @@ import { FACTOR_ICONS, Icon } from '../components/Icon.jsx';
 import { TileImage } from '../components/TileImage.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useApi } from '../hooks/useApi.js';
-import { timeAgo } from '../utils/format.js';
+import { formatDate, timeAgo } from '../utils/format.js';
 
 const NAV = [
   ['#how', 'How it works'],
@@ -17,32 +17,32 @@ const NAV = [
 
 const STEPS = [
   ['pin', 'Drop a pin', 'Click any forest on the satellite map or type coordinates. VanRaksha watches the 1.28 km tile around it.'],
-  ['search', 'Scan the tile', 'It checks protected-area boundaries, nearby citizen reports, mapped mines and industry, terrain and live fires.'],
-  ['bolt', 'Score & explain', 'Every signal adds points to a 0–100 risk score, and each point comes with its reason. No black box.'],
+  ['satellite', 'Scan from orbit', 'It finds the clearest Sentinel-2 passes and the latest Sentinel-1 radar of that tile, and compares them with a year ago, pixel by pixel.'],
+  ['bolt', 'Score & explain', 'Measured loss, protected areas, citizen reports, mines, fires and terrain add up to a 0–100 risk score, every point with its reason.'],
   ['shield', 'Rangers act', 'High-risk tiles and urgent reports go to the ranger desk, where teams are dispatched and outcomes recorded.'],
 ];
 
 const SIGNALS = [
+  ['satellite', 'Forest loss (Sentinel-2)', 'Hectares of canopy lost since the same season last year, classed as clearing, bare soil, built-up or burn scar.'],
+  ['radar', 'Radar drop (Sentinel-1)', 'Canopy backscatter falling by 3 dB or more. Radar sees through monsoon cloud, when optical images can’t.'],
   ['shield', 'Protected areas', 'National parks, tiger reserves and sanctuaries: anything inside a strict zone ranks first.'],
   ['reports', 'Citizen reports', 'Logging, mining, fires, encroachment and poaching reported from the ground, with photo and GPS.'],
   ['pickaxe', 'Mining & quarries', 'Mapped mines and quarries near the tile, from OpenStreetMap.'],
-  ['factory', 'Industrial creep', 'Industrial land expanding towards the forest edge.'],
   ['flame', 'Active fires', 'NASA FIRMS VIIRS hotspots from the last 24 hours, within 5 and 25 km.'],
-  ['mountain', 'Steep terrain', 'Slopes over 15°, where clearing raises landslide and flood risk downhill.'],
 ];
 
 const INDIA = [
   ['map', 'Indian protected-area network', 'Ships with Western Ghats parks (Bandipur, Nagarhole, Kudremukh, Silent Valley, Bhadra) and mining frontiers like Sandur and Hasdeo Arand.'],
   ['camera', 'Made for field reporting', 'GPS location, photo upload and a progress tracker, so a villager or trekker can report in under a minute.'],
-  ['shield', 'An officer workflow', 'Invite-only ranger accounts, review → dispatch → resolve, and median response time on the dashboard.'],
-  ['globe', 'Free & open data', 'Esri imagery, OpenStreetMap, Copernicus DEM via Open-Meteo, and NASA FIRMS. No paid subscriptions.'],
+  ['shield', 'An officer workflow', 'Officers sign in with a PIN; review → dispatch → resolve, with median response time on the dashboard.'],
+  ['globe', 'Free & open data', 'Copernicus Sentinel-1/2 via Microsoft Planetary Computer, OpenStreetMap, Open-Meteo and NASA FIRMS. No paid subscriptions.'],
 ];
 
 const STACK = [
   ['MongoDB', 'Geo indexes ($geoNear, $geoWithin), $facet dashboard aggregation'],
   ['Express 5', 'zod validation, JWT auth, central error handling, rate limits'],
   ['React 19', 'Vite, React Router, Leaflet satellite maps'],
-  ['Node.js', 'Scan service fanning out to public APIs with deadlines, plus an autopilot scheduler'],
+  ['Node.js', 'Sentinel-2/1 change detection (NDVI, NBR, MNDWI, VH dB) on raw band arrays, public APIs with deadlines, autopilot'],
 ];
 
 function LiveCard() {
@@ -68,7 +68,19 @@ function LiveCard() {
         </strong>
         <SeverityBadge severity={area.severity} score={area.riskScore} />
       </div>
-      <TileImage lat={area.lat} lng={area.lng} width={720} />
+      {area.sentinel2 ? (
+        <TileImage
+          lat={area.lat}
+          lng={area.lng}
+          width={768}
+          source="s2"
+          sceneId={area.sentinel2.sceneId}
+          overlay={area.sentinel2.change}
+          caption={`Sentinel-2 · ${formatDate(area.sentinel2.date)} · ${area.sentinel2.cloudPct}% cloud`}
+        />
+      ) : (
+        <TileImage lat={area.lat} lng={area.lng} width={720} />
+      )}
       <ul className="hero-facts">
         {area.factors.length === 0 && (
           <li>
@@ -218,8 +230,9 @@ export default function Landing() {
       </section>
 
       <footer className="landing-footer">
-        VanRaksha · Imagery © Esri, Maxar, Earthstar Geographics · Map data © OpenStreetMap contributors · Fire data: NASA
-        FIRMS · Elevation: Copernicus DEM via Open-Meteo
+        VanRaksha · Contains modified Copernicus Sentinel-1 and Sentinel-2 data (Microsoft Planetary Computer) · Basemap
+        © Esri, Maxar, Earthstar Geographics; EOX Sentinel-2 cloudless · Map data © OpenStreetMap contributors · Fire data:
+        NASA FIRMS · Elevation: Copernicus DEM via Open-Meteo
       </footer>
     </div>
   );
