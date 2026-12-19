@@ -19,7 +19,8 @@ export function createApp() {
       crossOriginResourcePolicy: { policy: 'cross-origin' },
       contentSecurityPolicy: {
         directives: {
-          // Basemap tiles (OSM, Esri satellite, CARTO dark, OpenTopoMap); photo previews are blob: URLs.
+          // Basemap tiles (OSM, Esri, CARTO, OpenTopoMap, EOX Sentinel-2 cloudless), Sentinel-1/2 crops
+          // from Planetary Computer; photo previews are blob: URLs.
           'img-src': [
             "'self'",
             'data:',
@@ -28,6 +29,8 @@ export function createApp() {
             'https://server.arcgisonline.com',
             'https://*.basemaps.cartocdn.com',
             'https://*.tile.opentopomap.org',
+            'https://tiles.maps.eox.at',
+            'https://planetarycomputer.microsoft.com',
           ],
         },
       },

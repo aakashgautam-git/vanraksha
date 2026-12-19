@@ -30,6 +30,7 @@ describe('app-level behaviour', () => {
     expect(csp).toMatch(/img-src[^;]*https:\/\/\*\.tile\.openstreetmap\.org/);
     expect(csp).toMatch(/img-src[^;]*blob:/);
     expect(csp).toMatch(/img-src[^;]*https:\/\/server\.arcgisonline\.com/);
+    expect(csp).toMatch(/img-src[^;]*https:\/\/planetarycomputer\.microsoft\.com/);
     expect(res.headers['x-powered-by']).toBeUndefined();
   });
 });

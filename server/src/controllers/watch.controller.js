@@ -64,7 +64,9 @@ export async function highlight(_req, res) {
 
   let area = null;
   if (top) {
-    const scan = await Scan.findById(top.latest.scan).select('factors tile createdAt').lean();
+    const scan = await Scan.findById(top.latest.scan).select('factors tile createdAt sources.sentinel2').lean();
+    const s2 = scan?.sources?.sentinel2?.status === 'ok' ? scan.sources.sentinel2.data : null;
+    const frame = s2?.frames?.find((f) => f.status === 'ok') ?? null;
     area = {
       name: top.name ?? null,
       ...fromPoint(top.location),
@@ -76,6 +78,17 @@ export async function highlight(_req, res) {
       factors: scan?.factors?.slice(0, 4) ?? [],
       tile: scan?.tile ?? scans.tileBounds(fromPoint(top.location).lat, fromPoint(top.location).lng),
       scannedAt: top.lastScannedAt,
+      // Clearest recent Sentinel-2 pass and the year-on-year change map, for the live card.
+      sentinel2: frame
+        ? {
+            sceneId: frame.sceneId,
+            date: frame.date,
+            cloudPct: frame.cloudPct,
+            change: s2.change && !s2.change.unreliable && frame.label === 'T0'
+              ? { changeMap: s2.change.changeMap, width: s2.change.width, height: s2.change.height, lossHa: s2.change.lossHa, before: s2.change.before }
+              : null,
+          }
+        : null,
     };
   }
   res.json({ data: { area, totals: { watches, scans: scanCount, openIncidents, medianScanMs } } });

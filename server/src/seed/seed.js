@@ -174,14 +174,19 @@ export async function seedDatabase({ reset = true } = {}) {
     );
   }
 
-  // Watched tiles get a real first scan (live public data when reachable), in parallel.
-  console.log(`[seed] Scanning ${WATCHES.length} watched areas with live public data (up to ~15 s)…`);
-  await Promise.all(
-    WATCHES.map(async ([name, lat, lng, autopilot]) => {
+  // Watched tiles get a real first scan (live Sentinel-1/2 and public data when reachable).
+  // Two at a time, so the free imagery service isn't flooded with requests.
+  console.log(`[seed] Scanning ${WATCHES.length} watched areas with live satellite data (about a minute)…`);
+  const queue = [...WATCHES];
+  const worker = async () => {
+    for (let next = queue.shift(); next; next = queue.shift()) {
+      const [name, lat, lng, autopilot] = next;
       const watch = await Watch.create({ name, autopilot, location: toPoint(lat, lng), createdBy: users.meera._id });
-      await runScan(watch, { trigger: 'create', user: users.meera });
-    }),
-  );
+      const scan = await runScan(watch, { trigger: 'create', user: users.meera });
+      console.log(`[seed]   ${name}: ${scan.riskScore} (${scan.headline})`);
+    }
+  };
+  await Promise.all([worker(), worker()]);
 
   console.log(
     `[seed] Created ${DEMO_USERS.length} users, ${AREAS.length} protected areas, ${INCIDENTS.length} incidents, ${WATCHES.length} watched areas`,
