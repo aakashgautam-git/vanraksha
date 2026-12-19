@@ -24,7 +24,10 @@ export default function Login() {
   const [error, setError] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
-  const update = (field) => (event) => setForm((prev) => ({ ...prev, [field]: event.target.value }));
+  const update = (field) => (event) => {
+    setForm((prev) => ({ ...prev, [field]: event.target.value }));
+    setError(null);
+  };
   const switchMode = (next) => {
     setError(null);
     setSearchParams({ as: next }, { replace: true, state: location.state });
@@ -140,7 +143,10 @@ export default function Login() {
                 key={officer.pin}
                 type="button"
                 className="btn btn-ghost btn-sm"
-                onClick={() => setForm((prev) => ({ ...prev, pin: officer.pin }))}
+                onClick={() => {
+                  setForm((prev) => ({ ...prev, pin: officer.pin }));
+                  setError(null);
+                }}
               >
                 PIN {officer.pin} · {officer.name}
               </button>
