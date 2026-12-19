@@ -4,14 +4,16 @@ import { watchApi } from '../api/index.js';
 import { SeverityBadge, StatusBadge } from '../components/Badges.jsx';
 import { ErrorMessage, Notice, Spinner } from '../components/Feedback.jsx';
 import { FACTOR_ICONS, Icon } from '../components/Icon.jsx';
-import { TileImage } from '../components/TileImage.jsx';
+import { SatellitePanel } from '../components/SatellitePanel.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useApi } from '../hooks/useApi.js';
 import { CATEGORY_MAP, labelFor, SEVERITY_COLORS } from '../utils/constants.js';
-import { formatDateTime, timeAgo } from '../utils/format.js';
+import { formatDate, formatDateTime, timeAgo } from '../utils/format.js';
 import { formatLatLng } from '../utils/imagery.js';
 
 const SOURCE_INFO = {
+  sentinel2: { label: 'Optical imagery (10 m)', provider: 'Sentinel-2 L2A · Planetary Computer', icon: 'satellite' },
+  sentinel1: { label: 'Radar (through cloud)', provider: 'Sentinel-1 RTC · Planetary Computer', icon: 'radar' },
   place: { label: 'Place', provider: 'OpenStreetMap Nominatim', icon: 'globe' },
   terrain: { label: 'Terrain', provider: 'Copernicus DEM via Open-Meteo', icon: 'mountain' },
   industry: { label: 'Mines & industry (3 km)', provider: 'OpenStreetMap Overpass', icon: 'pickaxe' },
@@ -34,6 +36,16 @@ function describeSource(key, source) {
       ]
         .filter(Boolean)
         .join(' · ');
+    case 'sentinel2': {
+      const latest = d.frames.find((f) => f.sceneId);
+      const parts = [latest ? `Clearest recent pass ${formatDate(latest.date)} (${latest.cloudPct}% cloud)` : 'No clear pass'];
+      if (d.change) parts.push(`${d.change.lossHa} ha lost vs ${formatDate(d.change.before)}${d.change.unreliable ? ' (not scored: scene shift)' : ''}`);
+      else if (d.note) parts.push(d.note);
+      return parts.join(' · ');
+    }
+    case 'sentinel1':
+      if (!d.latest) return d.note;
+      return `Newest pass ${formatDate(d.latest.date)} vs ${d.references.length} earlier · ${d.change.lossHa} ha canopy-signal drop${d.change.significant ? '' : ' (speckle level)'}`;
     case 'fires':
       return d.within25km ? `${d.within5km} within 5 km · ${d.within25km} within 25 km (nearest ${d.nearestKm} km)` : 'No fires within 25 km';
     default:
@@ -163,19 +175,16 @@ export default function WatchDetail() {
 
       <div className="detail-layout">
         <div className="stack">
-          <section className="glass-panel">
-            <div className="section-head">
-              <h2>Latest scan</h2>
-              {scan && <SeverityBadge severity={scan.severity} score={scan.riskScore} />}
-            </div>
-            <TileImage lat={lat} lng={lng} width={960} />
-            {scan && (
-              <p className="muted small mt-sm">
+          {scan && (
+            <div className="scan-meta">
+              <SeverityBadge severity={scan.severity} score={scan.riskScore} />
+              <span className="muted small">
                 Scanned {timeAgo(scan.createdAt)} ({formatDateTime(scan.createdAt)}) · {scan.trigger} · took{' '}
                 {(scan.durationMs / 1000).toFixed(1)} s
-              </p>
-            )}
-          </section>
+              </span>
+            </div>
+          )}
+          <SatellitePanel key={scan?._id} scan={scan} lat={lat} lng={lng} />
 
           <section className="glass-panel">
             <h2>Data sources</h2>

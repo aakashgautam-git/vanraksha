@@ -39,8 +39,8 @@ export const watchApi = {
   list: () => api.get('/watches'),
   get: (id) => api.get(`/watches/${id}`),
   /** Adds the tile to the watchlist and runs its first scan (can take ~15 s). */
-  create: (body) => api.post('/watches', body, { timeout: 45_000 }),
-  rescan: (id) => api.post(`/watches/${id}/scan`, null, { timeout: 45_000 }),
+  create: (body) => api.post('/watches', body, { timeout: 90_000 }),
+  rescan: (id) => api.post(`/watches/${id}/scan`, null, { timeout: 90_000 }),
   update: (id, body) => api.patch(`/watches/${id}`, body),
   remove: (id) => api.delete(`/watches/${id}`),
 };
