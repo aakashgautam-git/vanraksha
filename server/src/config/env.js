@@ -2,9 +2,15 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
 
-dotenv.config({ quiet: true });
-
 const serverRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+
+// Keys can live in the repo-root .env (shared by the whole project) or in server/.env.
+// The root file is read first, so its values win; server/.env fills in the rest.
+// Tests never read .env files, so local keys can't change their results.
+if (process.env.NODE_ENV !== 'test') {
+  dotenv.config({ path: [path.resolve(serverRoot, '../.env'), path.resolve(serverRoot, '.env')], quiet: true });
+}
+
 const nodeEnv = process.env.NODE_ENV || 'development';
 const isProduction = nodeEnv === 'production';
 
