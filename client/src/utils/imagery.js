@@ -52,12 +52,13 @@ const RENDER = {
     ['color_formula', 'Gamma RGB 1.5 Saturation 1.15'],
     ['nodata', '0'],
   ],
-  // VH backscatter: −25 dB (bare ground, black) to −5 dB (bright).
+  // VH backscatter with a gamma curve (close to a dB scale): canopy bright, cleared
+  // ground dark. Area outside the radar pass stays black (no data).
   s1: [
     ['collection', 'sentinel-1-rtc'],
-    ['expression', '10*log10(vh)'],
-    ['asset_as_band', 'true'],
-    ['rescale', '-25,-5'],
+    ['assets', 'vh'],
+    ['rescale', '0,0.15'],
+    ['color_formula', 'Gamma R 2.2'],
     ['nodata', '0'],
   ],
 };
@@ -67,9 +68,7 @@ export function sentinelImagery({ kind, sceneId, lat, lng, width = 768 }) {
   const height = Math.round(width / ASPECT);
   const { bbox, box } = contextFrame(lat, lng);
   const params = new URLSearchParams([...RENDER[kind], ['item', sceneId]]);
-  // Radar passes are long strips; PNG keeps the area outside the pass transparent.
-  const format = kind === 's1' ? 'png' : 'jpg';
-  return { url: `${PC_DATA_API}/item/bbox/${bbox.join(',')}/${width}x${height}.${format}?${params}`, box };
+  return { url: `${PC_DATA_API}/item/bbox/${bbox.join(',')}/${width}x${height}.jpg?${params}`, box };
 }
 
 export const tileAreaHa = () => Math.round(TILE_KM * TILE_KM * 100);

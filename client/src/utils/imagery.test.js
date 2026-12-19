@@ -47,12 +47,11 @@ describe('sentinelImagery', () => {
     expect(s2.box).toEqual(tileImagery(12, 76).box);
   });
 
-  it('renders Sentinel-1 VH backscatter in dB', () => {
+  it('renders Sentinel-1 VH backscatter with the no-data mask kept', () => {
     const url = new URL(sentinelImagery({ kind: 's1', sceneId: 'S1D_X_rtc', lat: 12, lng: 76 }).url);
     expect(url.searchParams.get('collection')).toBe('sentinel-1-rtc');
-    expect(url.searchParams.get('expression')).toBe('10*log10(vh)');
-    expect(url.searchParams.get('rescale')).toBe('-25,-5');
-    expect(url.pathname).toMatch(/\.png$/); // transparent outside the radar pass
+    expect(url.searchParams.getAll('assets')).toEqual(['vh']);
+    expect(url.searchParams.get('nodata')).toBe('0'); // outside the pass renders black, not white
   });
 });
 

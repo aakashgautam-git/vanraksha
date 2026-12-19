@@ -212,6 +212,11 @@ export function SatellitePanel({ scan, lat, lng }) {
         ) : (
           <p className="muted">{s1?.note ?? 'No Sentinel-1 radar for this scan.'}</p>
         ))}
+      {tab === 'radar' && s1?.latest && (
+        <p className="muted small mt-sm">
+          Bright = strong return from tree crowns; dark = bare ground, water or cleared land. Black = outside this radar pass.
+        </p>
+      )}
 
       {tab === 'basemap' && (
         <>
