@@ -12,7 +12,11 @@ export function ProtectedRoute({ roles }) {
   const location = useLocation();
 
   if (initializing) return <Spinner label="Checking your session…" />;
-  if (!user) return <Navigate to="/login" replace state={{ from: location }} />;
+  if (!user) {
+    // Officer-only pages open the PIN tab; everything else the citizen tab.
+    const as = roles?.length === 1 && roles[0] === 'ranger' ? 'officer' : 'citizen';
+    return <Navigate to={`/login?as=${as}`} replace state={{ from: location }} />;
+  }
   if (roles && !roles.includes(user.role)) {
     return <Navigate to={user.role === 'ranger' ? '/dashboard' : '/my-reports'} replace />;
   }

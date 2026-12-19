@@ -36,6 +36,7 @@ export function AuthProvider({ children }) {
   }, []);
 
   const login = useCallback(async (credentials) => startSession(await authApi.login(credentials)), [startSession]);
+  const officerLogin = useCallback(async (pin) => startSession(await authApi.officerLogin(pin)), [startSession]);
   const register = useCallback(async (details) => startSession(await authApi.register(details)), [startSession]);
 
   const logout = useCallback(() => {
@@ -50,10 +51,11 @@ export function AuthProvider({ children }) {
       initializing,
       sessionExpired,
       login,
+      officerLogin,
       register,
       logout,
     }),
-    [user, initializing, sessionExpired, login, register, logout],
+    [user, initializing, sessionExpired, login, officerLogin, register, logout],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
